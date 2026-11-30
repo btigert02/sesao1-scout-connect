@@ -1,0 +1,94 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql" // Prisma uses 'mysql' provider for both MySQL and MariaDB
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  citizenId    String   @unique
+  name         String
+  password     String
+  role         String   @default("school") // "school" or "admin"
+  schoolId     String?
+  email        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  
+  // Relations
+  school       School?  @relation(fields: [schoolId], references: [id])
+}
+
+model School {
+  id           String   @id // e.g. "sch-3" or "smis-10012001"
+  code         String?
+  name         String
+  district     String?
+  address      String?
+  troopPhone   String?
+  troopName    String?
+  troopFax     String?
+  troopEmail   String?
+  
+  // Person in charge
+  responsibleName     String?
+  responsiblePosition String?
+  responsiblePhone    String?
+  responsibleEmail    String?
+  
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  
+  // Relations
+  users        User[]
+  groupRequests GroupRequest[]
+}
+
+model GroupRequest {
+  id           String   @id @default(cuid())
+  schoolId     String
+  schoolName   String
+  requestDate  DateTime @default(now())
+  status       String   @default("pending_sesao1") // 'draft', 'pending_sesao1', 'approved_by_sesao1', 'submitted_to_national'
+  groupRequest Boolean  @default(false)
+  
+  // Document URLs
+  schoolSignedPdfUrl String? @db.Text
+  sesao1SignedPdfUrl String? @db.Text
+  
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  
+  // Relations
+  school       School   @relation(fields: [schoolId], references: [id])
+  units        UnitRequest[]
+  commanders   Commander[]
+}
+
+model UnitRequest {
+  id             String       @id @default(cuid())
+  groupRequestId String
+  type           String       // e.g. "สามัญรุ่นใหญ่"
+  unitNumber     Int          // e.g. 1
+  scoutType      String       // e.g. "ลูกเสือ" or "เนตรนารี"
+  
+  // Relations
+  groupRequest   GroupRequest @relation(fields: [groupRequestId], references: [id], onDelete: Cascade)
+}
+
+model Commander {
+  id                  String       @id @default(cuid())
+  groupRequestId      String
+  name                String
+  position            String
+  scoutQualifications String?
+  
+  // Relations
+  groupRequest        GroupRequest @relation(fields: [groupRequestId], references: [id], onDelete: Cascade)
+}
